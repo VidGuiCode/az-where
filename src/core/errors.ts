@@ -35,12 +35,7 @@ export class AzNotLoggedInError extends AzCliError {
 
 export class AzNotInstalledError extends AzCliError {
   constructor(command: string) {
-    super(
-      "Azure CLI (`az`) is not installed or not on PATH.",
-      127,
-      "",
-      command,
-    );
+    super("Azure CLI (`az`) is not installed or not on PATH.", 127, "", command);
     this.name = "AzNotInstalledError";
   }
 }

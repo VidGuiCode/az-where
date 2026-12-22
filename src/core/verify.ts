@@ -5,11 +5,7 @@ import { explainResourceVerdict, explainVmVerdict, type VerdictExplanation } fro
 import type { IacResourcePair, IacSkippedResource, IacStoragePair, IacVmPair } from "./iac.js";
 import type { PolicyCheck } from "./policy.js";
 import { Progress } from "./progress.js";
-import {
-  classifyResourceType,
-  listProviderCatalog,
-  resourceAlias,
-} from "./resources.js";
+import { classifyResourceType, listProviderCatalog, resourceAlias } from "./resources.js";
 import {
   baseVerdict,
   buildBlockedForSubVerdict,
@@ -19,7 +15,12 @@ import {
   buildQuotaVerdict,
 } from "./scan.js";
 import { isSkuBlockedForSubscription, skuVcpus } from "./sku.js";
-import { classifyStorageSku, listStorageSkus, type StorageSkuResult, type StorageVerdict } from "./storage.js";
+import {
+  classifyStorageSku,
+  listStorageSkus,
+  type StorageSkuResult,
+  type StorageVerdict,
+} from "./storage.js";
 import type {
   AzLocation,
   AzProvider,
@@ -93,14 +94,16 @@ export function pairKey(pair: IacVmPair): string {
  * (`West Europe`). Literals that match neither become `unknown-region` skips.
  * Works for VM, generic resource, and Storage pairs.
  */
-export function matchVerifyLocations<T extends {
-  file: string;
-  line: number;
-  format: IacVmPair["format"];
-  resourceType: string;
-  resourceName: string;
-  locationLiteral: string;
-}>(
+export function matchVerifyLocations<
+  T extends {
+    file: string;
+    line: number;
+    format: IacVmPair["format"];
+    resourceType: string;
+    resourceName: string;
+    locationLiteral: string;
+  },
+>(
   pairs: T[],
   locations: AzLocation[],
 ): {
@@ -119,8 +122,7 @@ export function matchVerifyLocations<T extends {
   const unmatched: Array<IacSkippedResource & { reason: "unknown-region" }> = [];
   for (const pair of pairs) {
     const literal = pair.locationLiteral.trim();
-    const hit =
-      byName.get(literal.toLowerCase()) ?? byDisplay.get(normalizeLocationKey(literal));
+    const hit = byName.get(literal.toLowerCase()) ?? byDisplay.get(normalizeLocationKey(literal));
     if (hit) {
       matched.push({ pair, location: hit });
     } else {
@@ -190,9 +192,7 @@ export function classifyVerifyRegion(input: {
     }
     const family = vmSku.family ?? null;
     const requiredVcpus = (skuVcpus(vmSku) ?? 1) * (pair.capacity ?? 1);
-    const usage = family
-      ? input.usages?.find((u) => u.name?.value === family)
-      : undefined;
+    const usage = family ? input.usages?.find((u) => u.name?.value === family) : undefined;
     out.set(
       key,
       usage
@@ -478,7 +478,9 @@ export async function scanVerifyStoragePairs(opts: {
   });
 }
 
-export function countStorageVerdicts(rows: VerifyStorageResultRow[]): Record<StorageVerdict, number> {
+export function countStorageVerdicts(
+  rows: VerifyStorageResultRow[],
+): Record<StorageVerdict, number> {
   const counts = {
     STORAGE_SKU_ADVERTISED: 0,
     STORAGE_SKU_RESTRICTED: 0,
@@ -492,9 +494,7 @@ export function countStorageVerdicts(rows: VerifyStorageResultRow[]): Record<Sto
 
 /* ── Human output helpers ──────────────────────────────────────────────── */
 
-export function countVerdicts(
-  rows: VerifyResultRow[],
-): Record<RegionVerdict["verdict"], number> {
+export function countVerdicts(rows: VerifyResultRow[]): Record<RegionVerdict["verdict"], number> {
   const counts = {
     AVAILABLE: 0,
     FULL: 0,
@@ -516,7 +516,9 @@ const BLOCKER_LABELS: Array<[RegionVerdict["verdict"], string]> = [
 ];
 
 /** `Blocked: 1 quota-full, 2 not offered.` — null when nothing is blocked. */
-export function verifyBlockerSummary(counts: Record<RegionVerdict["verdict"], number>): string | null {
+export function verifyBlockerSummary(
+  counts: Record<RegionVerdict["verdict"], number>,
+): string | null {
   const parts = BLOCKER_LABELS.filter(([verdict]) => counts[verdict] > 0).map(
     ([verdict, label]) => `${counts[verdict]} ${label}`,
   );

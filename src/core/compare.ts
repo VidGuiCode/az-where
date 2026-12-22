@@ -88,9 +88,7 @@ export function classifyCompareLocation(input: {
         skuOffered: Boolean(found),
         family: family ?? "",
         requiredVcpus: found ? (skuVcpus(found) ?? 1) : 1,
-        usage: family
-          ? input.usages?.find((u) => u.name?.value === family)
-          : undefined,
+        usage: family ? input.usages?.find((u) => u.name?.value === family) : undefined,
         blockedForSubscription: found ? isSkuBlockedForSubscription(found) : false,
         policyAllowed: input.policyAllowed,
         policyReason: input.policyReason,
@@ -145,9 +143,7 @@ export function summarizeCompare(
       regions.push(region);
       verdictCounts[cell.verdict]++;
     }
-    const deployableRegions = regions
-      .filter((r) => r.verdict === "AVAILABLE")
-      .map((r) => r.region);
+    const deployableRegions = regions.filter((r) => r.verdict === "AVAILABLE").map((r) => r.region);
     return {
       sku,
       family: info.family,
@@ -211,7 +207,13 @@ export async function scanCompare(opts: CompareScanOptions): Promise<CompareScan
       let row: CompareRegionRow;
       let status: "ok" | "sub" | "off" | "err";
       try {
-        const scanned = await scanCompareLocation(loc, opts.skus, Boolean(opts.refresh), opts.policy, skuInfo);
+        const scanned = await scanCompareLocation(
+          loc,
+          opts.skus,
+          Boolean(opts.refresh),
+          opts.policy,
+          skuInfo,
+        );
         row = { location: loc, cells: scanned.cells };
         status = scanned.status;
       } catch {

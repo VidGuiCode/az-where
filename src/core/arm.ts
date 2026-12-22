@@ -68,8 +68,7 @@ export async function armList<T>(path: string, opts: ArmListOptions = {}): Promi
     const data = (await res.json()) as { value?: T[]; nextLink?: string };
     if (
       opts.requireValueArray &&
-      (!Array.isArray(data?.value) ||
-        (data.nextLink != null && typeof data.nextLink !== "string"))
+      (!Array.isArray(data?.value) || (data.nextLink != null && typeof data.nextLink !== "string"))
     ) {
       throw new Error("Azure returned an invalid list response.");
     }

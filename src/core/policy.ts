@@ -131,7 +131,9 @@ export function parseAllowedLocationPolicy(assignments: PolicyAssignment[]): Pol
 }
 
 export function buildPolicyCheck(summary: PolicySummary): PolicyCheck {
-  const allowed = summary.allowedLocations ? new Set(summary.allowedLocations.map(normalizeRegion)) : null;
+  const allowed = summary.allowedLocations
+    ? new Set(summary.allowedLocations.map(normalizeRegion))
+    : null;
   return {
     summary,
     isAllowed(region: string): boolean {
@@ -159,7 +161,9 @@ function allowedLocationsFromParameters(
   return locations.length > 0 ? [...new Set(locations)] : null;
 }
 
-function hasExplicitNonDenyEffect(parameters: Record<string, PolicyParameter | undefined>): boolean {
+function hasExplicitNonDenyEffect(
+  parameters: Record<string, PolicyParameter | undefined>,
+): boolean {
   const raw = parameters.effect?.value;
   if (typeof raw !== "string") return false;
   const effect = raw.trim().toLowerCase();

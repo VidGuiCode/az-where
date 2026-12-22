@@ -31,10 +31,7 @@ import { normalizeSku } from "./sku.js";
 export type IacFormat = "terraform" | "bicep";
 
 /** Why a VM resource could not be turned into a checkable pair. */
-export type IacSkipReason =
-  | "dynamic-location"
-  | "dynamic-sku"
-  | "unknown-region"; // produced at region-match time, not by the parser
+export type IacSkipReason = "dynamic-location" | "dynamic-sku" | "unknown-region"; // produced at region-match time, not by the parser
 
 /** Terraform resource types → how the VM size is spelled. 0.4.7 scope. */
 export const TERRAFORM_VM_RESOURCES: Record<string, "vm" | "vmss"> = {
@@ -213,8 +210,7 @@ export function parseIacContent(
   content: string,
 ): IacFileParseResult {
   const normalized = content.replace(/\r\n/g, "\n");
-  const parsed =
-    format === "terraform" ? parseTerraform(normalized) : parseBicep(normalized);
+  const parsed = format === "terraform" ? parseTerraform(normalized) : parseBicep(normalized);
   return {
     file,
     format,
@@ -499,11 +495,7 @@ function extractDelimited(
 }
 
 /** Find a nested sub-block (`sku { … }` / `sku: { … }`) and return its body. */
-function findSubBlock(
-  bodyLines: string[],
-  headerRe: RegExp,
-  quoteChars: string,
-): string[] | null {
+function findSubBlock(bodyLines: string[], headerRe: RegExp, quoteChars: string): string[] | null {
   for (let i = 0; i < bodyLines.length; i++) {
     const m = bodyLines[i].match(headerRe);
     if (!m || m.index === undefined) continue;
@@ -857,7 +849,13 @@ function parseBicep(content: string): LegacyParseResult {
           capacity = 1;
         }
         const { pair, skip } = classifyVmResource(
-          { file: "", line: i + 1, format: "bicep", resourceType: bareType, resourceName: symbolicName },
+          {
+            file: "",
+            line: i + 1,
+            format: "bicep",
+            resourceType: bareType,
+            resourceName: symbolicName,
+          },
           location,
           sku,
           capacity,
@@ -868,7 +866,14 @@ function parseBicep(content: string): LegacyParseResult {
         genericResourceCount++;
         const location = findAttr(bodyLines, /^\s*location\s*:\s*(.+?)\s*$/);
         const { pair, skip } = classifyGenericResource(
-          { file: "", line: i + 1, format: "bicep", resourceType: bareType, armType, resourceName: symbolicName },
+          {
+            file: "",
+            line: i + 1,
+            format: "bicep",
+            resourceType: bareType,
+            armType,
+            resourceName: symbolicName,
+          },
           location,
         );
         if (pair) resourcePairs.push(pair);
