@@ -1,6 +1,6 @@
 # Roadmap
 
-[Release plan](#v05x-release-plan) · [Later versions](#later-versions) · [Changelog](../CHANGELOG.md) · [GitHub Issues](https://github.com/VidGuiCode/az-where/issues)
+[Work queue](#work-queue) · [Shipped releases](#shipped-releases) · [Later versions](#later-versions) · [Changelog](../CHANGELOG.md) · [GitHub Issues](https://github.com/VidGuiCode/az-where/issues)
 
 `az-where` helps people choose Azure regions before they deploy. It checks VM deployability, generic resource availability, and subscription-scoped SKU listings for Storage and PostgreSQL Flexible Server.
 
@@ -15,22 +15,22 @@
 | 1 | [Research App Service](#app-service-feasibility) | Before `v0.7.0` | Verify a populated exact-SKU response and what it says about Linux support. |
 | 2 | [Revisit AKS node-size checks](#revisit-aks-node-size-checks) | Before `v0.8.0` | A decision on a supported source for AKS-specific node-size restrictions. |
 
-## v0.5.x release plan
+## Shipped releases
 
-The Storage series starts with one subscription-aware SKU check and reuses its verdicts as the CLI adds more ways to use them. As in v0.4.x, each increment can ship an additive capability. These are planning targets. If an urgent fix needs the next patch number, move the feature targets forward.
+The Storage series (`v0.5.0` to `v0.5.4`) and the PostgreSQL Flexible Server check (`v0.6.0`) shipped on 2026-11-20. The [changelog](../CHANGELOG.md) describes each release. The research sections below keep the evidence and decisions behind them.
 
-| Version | Purpose | Planned scope | Ready to release when |
-| --- | --- | --- | --- |
-| `v0.4.11` | Optional maintenance | A fix that needs to ship before Storage is ready. | A specific fix warrants its own release. |
-| `v0.5.0` | Check one Storage configuration | One account kind, one replication SKU, and one region. Show the verdict, evidence, and reason in human output and JSON. | The [research decision](#research-storage-sku-availability) supports a useful claim. Fixtures exercise advertised, restricted, absent, and failed lookups. A read-only live check confirms the documented behavior. |
-| `v0.5.1` | Scan regions for one configuration | Show where the kind and SKU are advertised, with geography filtering. Reuse the subscription SKU catalog across regions. | Each region agrees with the single-region check for the same evidence. Policy coverage and inconclusive rows are visible in the output. |
-| `v0.5.2` | Compare Storage configurations | Compare explicitly requested kind and SKU pairs on a shared region axis. Keep target order stable in JSON. | A single catalog load powers the matrix. The legend and contract explain each result, including absent or incomplete evidence. |
-| `v0.5.3` | Preflight Storage in Terraform and Bicep | Extend `verify` to evaluate recognized Storage accounts with literal location, kind, and SKU values. Report dynamic inputs as skipped. | Fixtures cover both formats, an explicitly blocked configuration, and dynamic inputs. Existing VM and generic resource JSON consumers continue to work. |
-| `v0.5.4` | Pick a Storage region for scripts | Return one region for a requested account kind and SKU, with deterministic selection and JSON or scalar output. | The selected region satisfies the documented Storage evidence and policy rules. With no qualifying region, scalar output is empty and the command exits nonzero. |
-
-Each release updates command help, the README, the changelog, and the JSON reference where applicable. Document policy coverage and keep the confidence of Storage results tied to the evidence the API provides.
+| Version | Shipped |
+| --- | --- |
+| `v0.5.0` | `check storage` for one account kind, SKU, and region |
+| `v0.5.1` | `availability storage` to scan regions for one configuration |
+| `v0.5.2` | `compare storage` for a configuration matrix |
+| `v0.5.3` | Storage preflight in `verify` for Terraform and Bicep |
+| `v0.5.4` | `pick storage` for scripts |
+| `v0.6.0` | `check postgres` for one compute tier, SKU, and region |
 
 ## Research Storage SKU availability
+
+**Status.** Complete. Shipped in `v0.5.0`.
 
 **User question.** Can my current subscription use a `StorageV2` account with `Standard_ZRS` in the region I’m considering?
 
@@ -47,16 +47,6 @@ Each release updates command help, the README, the changelog, and the JSON refer
 
 **Decision.** Ship a single-region check at availability confidence. In a live read against one registered subscription, `StorageV2 / Standard_ZRS` was listed for `australiaeast` and absent for `australiacentral`. The Storage catalog used ARM region identifiers and returned multiple rows for the same kind and SKU. Treat absence as unlisted in that catalog. An explicit location restriction can override a listed row. No restricted row appeared in the live sample, so restriction and request-error handling are covered by fixtures. Behavior under a limited-permission account remains unverified.
 
-## Build a single-region Storage check
-
-Start after the research yields a reliable answer beyond the generic provider catalog. The first version takes an account kind, a SKU, and one region. Keep multi-region scans, comparison, and IaC integration for a follow-up once the single-region result is useful.
-
-- Reuse the Azure session, ARM client, region resolution, and allowed-location policy handling where their behavior fits. Explain whether policy was evaluated.
-- Print the observed result and its reason. In JSON, include the requested inputs, evaluated evidence, and the applicable confidence. Specify the exit behavior for positive, negative, and inconclusive results before exposing it to scripts.
-- Preserve the existing generic `resource` commands and their JSON payloads. Report Storage SKU and location evidence at the confidence it supports. Account quota, live capacity, and other deployment constraints remain outside this first check unless independently verified and documented.
-- Test advertised, restricted, unlisted, and unavailable-evidence responses with fixtures. Verify that invalid inputs fail before an Azure call and that JSON stays parseable on stdout.
-- Update command help, the README examples, the JSON contract, and the changelog. Record a read-only live verification against an authorized Azure subscription before release.
-
 ## Research PostgreSQL and App Service
 
 Use the Storage research format for each service. Record the user question, API scope, minimum permissions where known, a positive and a negative or inconclusive example, and the verdict the evidence supports.
@@ -69,6 +59,8 @@ Use the Storage research format for each service. Record the user question, API 
 **Done when** each note recommends a command, a narrower result, or keeping the existing generic behavior. Each proposed command should identify the exact claim the API can support.
 
 ### PostgreSQL Flexible Server feasibility
+
+**Status.** Complete. Shipped in `v0.6.0`.
 
 The stable `2026-10-01` Capabilities by Location API supplies subscription-scoped evidence for one region. Match the requested tier in `value[].supportedServerEditions[].name` and the exact compute SKU in that edition's `supportedServerSkus[].name`. Follow `nextLink` before interpreting a missing SKU. The documented read action is `Microsoft.DBforPostgreSQL/locations/capabilities/read`. The live probe used an existing sign-in. Minimum-role and provider-registration behavior remain unverified. [Capabilities by Location API](https://learn.microsoft.com/en-us/rest/api/postgresql/capabilities-by-location/list?view=rest-postgresql-2026-10-01) · [Azure RBAC database permissions](https://learn.microsoft.com/en-us/azure/role-based-access-control/permissions/databases)
 
@@ -106,7 +98,6 @@ These targets give each roadmap area a place in the release sequence. Review the
 
 | Target | Purpose | Planned first deliverable | Decision before implementation |
 | --- | --- | --- | --- |
-| `v0.6.0` | PostgreSQL Flexible Server | A single-region check for a requested compute tier and SKU. | The [feasibility probes](#postgresql-flexible-server-feasibility) distinguish advertised, unlisted, and offer-restricted cases. Evaluate HA in a later increment. |
 | `v0.7.0` | App Service | Report exact regional plan SKU evidence and tier-level Linux worker evidence. | Validate both catalogs live. Claim Linux availability for an exact SKU only if the provider exposes SKU-level Linux evidence. |
 | `v0.8.0` | AKS | A single-region node-pool VM size check for a defined pool configuration. | Identify a supported read-only source for AKS-specific restrictions and document how it relates to Compute quota. |
 | `v0.9.0` | Shell and CI workflows | Package a small helper for a concrete workflow built around `pick -o value` or `verify -o json`. | Identify a recurring use case and define the helper’s output and failure behavior. Runnable examples may be sufficient. |
