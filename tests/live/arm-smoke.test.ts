@@ -92,7 +92,7 @@ describe.runIf(LIVE)("live ARM resource availability", () => {
       expect(RESOURCE_VERDICTS.has(String(row.verdict))).toBe(true);
       expect(row.confidence).toBe("availability");
     }
-  });
+  }, 35_000);
 
   it("accepts a raw Azure resource type against a single region", () => {
     const res = runJson([
@@ -201,7 +201,7 @@ describe.runIf(LIVE)("live compare vm", () => {
     // Exit code contract: 0 iff at least one SKU deploys somewhere.
     const anyDeployable = results.some((r) => (r.deployableCount as number) > 0);
     expect(res.status).toBe(anyDeployable ? 0 : 1);
-  });
+  }, 35_000);
 
   it("compare vm in a single region collapses the matrix to one row", () => {
     const res = runJson([
