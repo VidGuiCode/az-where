@@ -43,8 +43,7 @@ export function explainVmVerdict(sku: string, row: RegionVerdict): VerdictExplan
         reason:
           row.policyReason ??
           `${row.region} is not in the Azure Policy allowed-location list for this subscription.`,
-        hint:
-          "Only regions on the policy's allowed list can pass; pick one of those or ask your policy administrator.",
+        hint: "Only regions on the policy's allowed list can pass; pick one of those or ask your policy administrator.",
       };
     case "QUOTA_UNKNOWN":
       return quotaUnknownReason(row);
@@ -66,8 +65,7 @@ export function explainResourceVerdict(row: ResourceAvailabilityVerdict): Verdic
         reason:
           row.policyReason ??
           `${row.region} is not in the Azure Policy allowed-location list for this subscription.`,
-        hint:
-          "Only regions on the policy's allowed list can pass; pick one of those or ask your policy administrator.",
+        hint: "Only regions on the policy's allowed list can pass; pick one of those or ask your policy administrator.",
       };
     case "RESOURCE_NOT_SUPPORTED":
       return notSupportedExplanation(row);

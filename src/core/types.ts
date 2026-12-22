@@ -57,10 +57,7 @@ export interface AzProviderResourceType {
 }
 
 /** Why a generic resource check returned RESOURCE_NOT_SUPPORTED. Since 0.4.6. */
-export type NotSupportedCause =
-  | "provider-not-found"
-  | "type-not-found"
-  | "region-not-advertised";
+export type NotSupportedCause = "provider-not-found" | "type-not-found" | "region-not-advertised";
 
 export interface RegionVerdict {
   region: string;

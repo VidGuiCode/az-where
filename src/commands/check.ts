@@ -9,10 +9,7 @@ import {
   printVerdictTable,
   renderCheckExplanation,
 } from "../core/output.js";
-import {
-  buildCheckResourcePayload,
-  buildCheckVmPayload,
-} from "../core/payloads.js";
+import { buildCheckResourcePayload, buildCheckVmPayload } from "../core/payloads.js";
 import {
   addJsonCompatibilityOptions,
   addOutputOption,
@@ -263,7 +260,9 @@ async function runStorageCheckAction(opts: {
       console.log(`Reason: ${reason}`);
       console.log("Confidence: availability. Account quota and live capacity were not checked.");
       if (!policy.summary.checked) {
-        console.log(`Policy: unchecked${policy.summary.error ? ` (${policy.summary.error})` : ""}.`);
+        console.log(
+          `Policy: unchecked${policy.summary.error ? ` (${policy.summary.error})` : ""}.`,
+        );
       }
     }
     if (verdict !== "STORAGE_SKU_ADVERTISED") process.exitCode = 1;
@@ -303,7 +302,11 @@ async function runPostgresCheckAction(opts: {
     if (!location) throw new ValidationError(`Unknown region '${opts.region}'.`);
 
     const policy = await loadPolicyCheck({ enabled: opts.policy !== false, required: false });
-    const { verdict, evidence, reason } = await checkPostgresSku(target, location.name, policy.check);
+    const { verdict, evidence, reason } = await checkPostgresSku(
+      target,
+      location.name,
+      policy.check,
+    );
     if (mode === "value") {
       console.log(verdict);
     } else if (isJsonOutput(mode)) {
@@ -328,7 +331,9 @@ async function runPostgresCheckAction(opts: {
       console.log(`Reason: ${reason}`);
       console.log("Confidence: availability. HA, zones, quota and live capacity were not checked.");
       if (!policy.summary.checked) {
-        console.log(`Policy: unchecked${policy.summary.error ? ` (${policy.summary.error})` : ""}.`);
+        console.log(
+          `Policy: unchecked${policy.summary.error ? ` (${policy.summary.error})` : ""}.`,
+        );
       }
     }
     if (verdict !== "POSTGRES_SKU_ADVERTISED") process.exitCode = 1;

@@ -138,7 +138,7 @@ async function runStorageAvailabilityAction(opts: {
         kind: "availability",
         resourceKind: "storage",
         ...target,
-        geography: opts.region ? null : geography ?? "all",
+        geography: opts.region ? null : (geography ?? "all"),
         region: opts.region ? locations[0].name : null,
         scannedAt: new Date().toISOString(),
         elapsedMs: Date.now() - started,

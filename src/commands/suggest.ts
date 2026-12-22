@@ -20,7 +20,12 @@ import {
 import { buildSuggestPayload, buildSuggestResourcePayload } from "../core/payloads.js";
 import { scanRegions, sortVerdicts } from "../core/scan.js";
 import { normalizeSku } from "../core/sku.js";
-import { chooseResourceSuggestion, chooseSuggestion, knownPlaces, resolvePlace } from "../core/suggest.js";
+import {
+  chooseResourceSuggestion,
+  chooseSuggestion,
+  knownPlaces,
+  resolvePlace,
+} from "../core/suggest.js";
 import { loadPolicyCheck } from "../core/policy.js";
 
 export function createSuggestCommand(): Command {
@@ -227,7 +232,11 @@ export async function runSuggestResourceAction(
       enabled: opts.policy !== false,
       required: true,
     });
-    const { regionRows, targets: summaries, elapsedMs } = await scanCompareResources({
+    const {
+      regionRows,
+      targets: summaries,
+      elapsedMs,
+    } = await scanCompareResources({
       targets,
       locations,
       refresh: Boolean(opts.refresh),

@@ -78,9 +78,8 @@ export function classifyResourceType(input: {
   const resolved = resolveResourceType(input.target);
   if (!resolved) return null;
   const provider =
-    input.providers.find(
-      (p) => p.namespace.toLowerCase() === resolved.namespace.toLowerCase(),
-    ) ?? null;
+    input.providers.find((p) => p.namespace.toLowerCase() === resolved.namespace.toLowerCase()) ??
+    null;
   const resource = findProviderResource(provider, resolved.typePath);
   const supported = new Set((resource?.locations ?? []).map(normalizeLocationLabel));
   const context = buildClassificationContext(provider, resource);

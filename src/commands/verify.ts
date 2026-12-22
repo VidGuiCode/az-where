@@ -193,7 +193,9 @@ export async function runVerifyAction(
       // Reasons only for blocked pairs — available rows are self-explanatory.
       for (const row of rows) {
         if (row.checks.verdict === "AVAILABLE") continue;
-        console.log(`Reason: ${row.resourceName} @ ${row.file}:${row.line} — ${row.explanation.reason}`);
+        console.log(
+          `Reason: ${row.resourceName} @ ${row.file}:${row.line} — ${row.explanation.reason}`,
+        );
         if (row.explanation.hint) console.log(`  Hint: ${row.explanation.hint}`);
       }
     }
@@ -207,12 +209,15 @@ export async function runVerifyAction(
       console.log("");
       for (const row of resourceRows) {
         if (row.checks.verdict === "RESOURCE_SUPPORTED") continue;
-        console.log(`Reason: ${row.resourceName} @ ${row.file}:${row.line} — ${row.explanation.reason}`);
+        console.log(
+          `Reason: ${row.resourceName} @ ${row.file}:${row.line} — ${row.explanation.reason}`,
+        );
         if (row.explanation.hint) console.log(`  Hint: ${row.explanation.hint}`);
       }
     }
 
-    const nothingVerified = rows.length === 0 && resourceRows.length === 0 && storageRows.length === 0;
+    const nothingVerified =
+      rows.length === 0 && resourceRows.length === 0 && storageRows.length === 0;
     if (nothingVerified) {
       const msg = "No resources were statically checkable — nothing was verified.";
       printInfo(colorEnabled() ? c.yellow(msg) : msg);

@@ -29,7 +29,7 @@ const PLACES: Record<string, Coordinates> = {
   copenhagen: { lat: 55.6761, lon: 12.5683 },
   stockholm: { lat: 59.3293, lon: 18.0686 },
   gavle: { lat: 60.6749, lon: 17.1413 },
-  "gävle": { lat: 60.6749, lon: 17.1413 },
+  gävle: { lat: 60.6749, lon: 17.1413 },
   zurich: { lat: 47.3769, lon: 8.5417 },
   geneva: { lat: 46.2044, lon: 6.1432 },
   vienna: { lat: 48.2082, lon: 16.3738 },
@@ -72,9 +72,11 @@ export function chooseSuggestion(
 function buildSuggestion(row: RegionVerdict, near?: Coordinates | null): Suggestion {
   const free = row.free ?? 0;
   const regionCoords = coordinatesForRegion(row);
-  const distanceKm = near && regionCoords ? Math.round(distanceKmBetween(near, regionCoords)) : undefined;
+  const distanceKm =
+    near && regionCoords ? Math.round(distanceKmBetween(near, regionCoords)) : undefined;
   const score = free * 1000 - (distanceKm ?? 0);
-  const quota = row.limit !== null && row.free !== null ? `${row.free}/${row.limit} free` : "quota available";
+  const quota =
+    row.limit !== null && row.free !== null ? `${row.free}/${row.limit} free` : "quota available";
   const nearReason =
     distanceKm !== undefined ? ` and is about ${distanceKm} km from the requested location` : "";
   return {
@@ -168,8 +170,7 @@ function distanceKmBetween(a: Coordinates, b: Coordinates): number {
   const dLon = toRad(b.lon - a.lon);
   const lat1 = toRad(a.lat);
   const lat2 = toRad(b.lat);
-  const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
   return 2 * r * Math.asin(Math.sqrt(h));
 }
 

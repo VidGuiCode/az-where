@@ -18,11 +18,10 @@ export interface AvailableScanOptions {
   policy?: PolicyCheck;
 }
 
-export interface AvailableRegion
-  extends Omit<
-    RegionVerdict,
-    "family" | "requiredVcpus" | "skuRestrictions" | "familySizesOffered" | "errorDetail"
-  > {
+export interface AvailableRegion extends Omit<
+  RegionVerdict,
+  "family" | "requiredVcpus" | "skuRestrictions" | "familySizesOffered" | "errorDetail"
+> {
   used: number | null;
   limit: number | null;
   free: number | null;

@@ -139,7 +139,9 @@ async function runPickStorageAction(opts: {
     } else if (ready) {
       console.log(ready.region);
     } else {
-      process.stderr.write(`No qualifying region for ${target.accountKind} / ${target.sku} in the scanned scope.\n`);
+      process.stderr.write(
+        `No qualifying region for ${target.accountKind} / ${target.sku} in the scanned scope.\n`,
+      );
     }
     if (!ready) process.exitCode = 1;
   } catch (err) {

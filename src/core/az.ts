@@ -26,7 +26,12 @@ export async function az<T = unknown>(args: string[]): Promise<T> {
     if (/please run ['"]?az login/i.test(stderr) || /not logged in/i.test(stderr)) {
       throw new AzNotLoggedInError(command, stderr);
     }
-    throw new AzCliError(`az failed: ${firstLine(stderr) || "unknown error"}`, exitCode, stderr, command);
+    throw new AzCliError(
+      `az failed: ${firstLine(stderr) || "unknown error"}`,
+      exitCode,
+      stderr,
+      command,
+    );
   }
 
   if (!stdout.trim()) return null as T;

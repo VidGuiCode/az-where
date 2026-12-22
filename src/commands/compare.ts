@@ -19,7 +19,11 @@ import {
   sortCompareResourceRowsForTable,
 } from "../core/compareResource.js";
 import { c, colorEnabled } from "../core/color.js";
-import { compareStorageTargets, parseStorageTargets, STORAGE_COMPARE_MARK } from "../core/compareStorage.js";
+import {
+  compareStorageTargets,
+  parseStorageTargets,
+  STORAGE_COMPARE_MARK,
+} from "../core/compareStorage.js";
 import { exitWithError, ValidationError } from "../core/errors.js";
 import { filterByGeography, listLocations, resolveGeography } from "../core/geo.js";
 import { printInfo, printJson, printTable } from "../core/output.js";
@@ -81,7 +85,10 @@ export function createCompareCommand(): Command {
 
   const storage = new Command("storage")
     .description("Compare Storage account kind and SKU pairs across regions.")
-    .argument("<targets>", "Comma-separated kind/SKU pairs, e.g. StorageV2/Standard_LRS,StorageV2/Standard_ZRS")
+    .argument(
+      "<targets>",
+      "Comma-separated kind/SKU pairs, e.g. StorageV2/Standard_LRS,StorageV2/Standard_ZRS",
+    )
     .option("--region <name>", "Scope to a single region")
     .option("--eu", "Shortcut for --geography Europe")
     .option("--us", "Shortcut for --geography US")
