@@ -25,6 +25,7 @@ Bun is optional for running TypeScript directly with `bun run dev -- --help`. Us
 ```bash
 npm run typecheck
 npm run lint
+npm run format:check
 npm test
 ```
 

@@ -24,6 +24,7 @@ function captureErrorJson(error: unknown): Record<string, unknown> {
   const spy = vi.spyOn(console, "error").mockImplementation(() => {});
   printErrorJson(error);
   const out = spy.mock.calls.map((call) => String(call[0])).join("\n");
+  spy.mockRestore();
   return JSON.parse(out) as Record<string, unknown>;
 }
 
