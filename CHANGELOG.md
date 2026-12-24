@@ -2,6 +2,10 @@
 
 [README](README.md) · [GitHub releases](https://github.com/VidGuiCode/az-where/releases)
 
+## Unreleased
+
+- Add `azw check app-service --sku B1 --region francecentral` to report live instance quota for an exact App Service plan SKU. The result distinguishes remaining quota, exhausted quota, missing or ambiguous evidence, and allowed-location policy denial.
+
 ## 0.6.0
 
 - Add `azw check postgres --tier GeneralPurpose --sku Standard_D2ds_v5 --region francecentral` for one PostgreSQL Flexible Server compute tier and SKU. The subscription-scoped check distinguishes advertised, restricted, unlisted, and inconclusive capability evidence and reports allowed-location policy separately.

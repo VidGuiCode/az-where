@@ -142,6 +142,18 @@ The check reads the selected subscription's regional PostgreSQL capabilities. It
 
 Use `-o value` for one verdict or `-o json` for the evidence. Exit `0` means advertised. Other completed verdicts exit `1`. [PostgreSQL JSON contract](docs/json-contracts.md#postgresql-flexible-server-check)
 
+## Check App Service plan quota
+
+Available in the source build for v0.7.0.
+
+```bash
+azw check app-service --sku B1 --region francecentral
+```
+
+This shows the subscription’s reported instance usage, limit, and remaining quota for one exact plan SKU. A zero limit leaves zero reported instances free. Azure can still pass a validation request in that situation. A positive balance alone cannot establish SKU offering, OS support, or deployment success.
+
+Use `-o value` for one verdict or `-o json` for the counts and allowed-location policy details. Exit `0` means at least one reported instance remains and no evaluated policy denied the region. Use `azw check resource app-service-plan --region francecentral` for the provider’s regional listing. [App Service JSON contract](docs/json-contracts.md#app-service-quota-check)
+
 ## Preflight Terraform or Bicep
 
 ```bash
