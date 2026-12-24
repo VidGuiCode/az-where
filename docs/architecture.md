@@ -39,6 +39,10 @@ flowchart LR
 
 The [Storage SKU check, scan, and comparison](../src/core/storage.ts) use the subscription-scoped Storage SKU list. They match each requested account kind and SKU against catalog entries for each region and evaluate explicit location restrictions. The catalog is read live once per invocation and follows ARM pagination. Matching rows without enough location or restriction data can produce an inconclusive result.
 
+### App Service plans
+
+The [App Service quota check](../src/core/appService.ts) reads the subscription’s regional Microsoft.Web usage pages after the allowed-location check. It matches one exact SKU and accepts only instance counts. The command performs no template validation. [Feasibility results](roadmap.md#app-service-feasibility) explain why quota and deployment validation can disagree.
+
 ### Infrastructure files
 
 [The IaC parser](../src/core/iac.ts) extracts literal VM and scale-set location/size pairs and literal locations for mapped generic resource types in Terraform and Bicep. It reports dynamic locations or VM sizes as skipped. It reads the supplied files directly, without evaluating variables or following modules.

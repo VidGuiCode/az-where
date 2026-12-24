@@ -2,7 +2,7 @@
 
 [Work queue](#work-queue) · [Shipped releases](#shipped-releases) · [Later versions](#later-versions) · [Changelog](../CHANGELOG.md) · [GitHub Issues](https://github.com/VidGuiCode/az-where/issues)
 
-`az-where` helps people choose Azure regions before they deploy. It checks VM deployability, generic resource availability, and subscription-scoped SKU listings for Storage and PostgreSQL Flexible Server.
+`az-where` helps people choose Azure regions before they deploy. It checks VM deployability, generic resource availability, and App Service instance quota. It also checks subscription-scoped SKU listings for Storage and PostgreSQL Flexible Server.
 
 ## Where the project stands
 
@@ -12,7 +12,7 @@
 
 | Order | Task | Target | Deliverable |
 | --- | --- | --- | --- |
-| 1 | [Research App Service](#app-service-feasibility) | Before `v0.7.0` | Confirm that a zero limit in the regional usage endpoint matches an Azure quota error. |
+| 1 | [App Service quota](#app-service-feasibility) | `v0.7.0` | Release the [single-region quota check](json-contracts.md#app-service-quota-check). Provider validation confirmed a quota error in France Central. |
 | 2 | [Revisit AKS node-size checks](#revisit-aks-node-size-checks) | Before `v0.8.0` | A decision on a supported source for AKS-specific node-size restrictions. |
 
 ## Shipped releases
@@ -90,13 +90,22 @@ On 2026-12-22, read-only probes tested three sources against an Azure for Studen
 | --- | --- | --- |
 | `Microsoft.Web/skus` | Returned an empty `value` array on both subscriptions with `2024-11-01`, and on the student subscription with `2026-09-01`. The specification documents a `skus` array instead. | No |
 | `Microsoft.Web/geoRegions` | The invented tier `NotReal` returned the same regions as no filter, with and without `linuxWorkersEnabled=true`. `Basic` matched `NotReal` in both cases. `PremiumV4` and `FlexConsumption` returned shorter lists. | Not for `Basic`. An unrecognized tier looks the same as a tier offered everywhere. |
-| `Microsoft.Web/locations/{location}/usages` | Returned a usage and limit row per exact SKU, such as `B1` and `P1v3`, in 51 physical regions. On the student subscription, every plan SKU limit was 0. On pay-as-you-go, `B1` had a limit of 30 in 37 regions and 0 in the other 14, including `francecentral` and `northeurope`. `2026-09-01` was rejected in two regions, while `2026-08-01` and `2024-11-01` worked. | Yes, as quota evidence. Limits vary by subscription and region. A positive limit does not show that the SKU is offered. |
+| `Microsoft.Web/locations/{location}/usages` | Returned a usage and limit row per exact SKU, such as `B1` and `P1v3`, in 51 physical regions. On the student subscription, the sampled dedicated plan limits were 0. The consumption SKU `Y1` had a positive limit in some regions. On pay-as-you-go, `B1` had a limit of 30 in 37 regions and 0 in the other 14, including `francecentral` and `northeurope`. `2026-09-01` was rejected in two regions, while `2026-08-01` and `2024-11-01` worked. | Yes, as quota evidence. Limits vary by subscription and region. A positive limit does not show that the SKU is offered. |
 
 This replaces the earlier tier-level Linux observation. The `Basic` Linux listing does not show that Azure evaluated the tier.
 
 **Offering caveat.** The pay-as-you-go subscription reported a `P1v4` limit of 30 in regions missing from the `PremiumV4` region list on the student subscription, such as `australiasoutheast`. Quota and offering are separate observations.
 
-**Decision.** Narrow v0.7.0 to a single-region quota check for an exact plan SKU. Report a zero limit as no quota and a positive limit as quota available, without claiming that the SKU is offered or deployable. Before release, confirm that a zero limit matches an Azure quota error, using a validation request that creates nothing. Until then, `availability resource` remains the catalog-level check. [List SKUs API](https://learn.microsoft.com/en-us/rest/api/appservice/list-skus/list-skus?view=rest-appservice-2026-07-15) · [List Geo Regions API](https://learn.microsoft.com/en-us/rest/api/appservice/list-geo-regions/list-geo-regions?view=rest-appservice-2026-07-15)
+**Validation on 2026-12-25.** The student subscription reported `B1` usage 0 and limit 0 in both regions below with API versions `2024-11-01` and `2026-08-01`. Both regions were allowed by policy. ARM provider validation used an existing resource group and a template containing one `Microsoft.Web/serverfarms` resource at API version `2024-11-01`, with Basic SKU `B1` and capacity 1. No resources were deployed.
+
+| Region | Default plan and Linux plan (`kind: linux`, `reserved: true`) |
+| --- | --- |
+| `francecentral` | Both failed with `SubscriptionIsOverQuotaForSku`. Azure reported limit 0, usage 0, and 1 instance required. |
+| `swedencentral` | Both passed provider validation despite the same reported limit. |
+
+The separate [App Service validation endpoint](https://learn.microsoft.com/en-us/rest/api/appservice/validate/validate?view=rest-appservice-2026-07-15) returned success even for the Linux B1 request in France Central. To repeat the provider check with an equivalent template, run [`az deployment group validate`](https://learn.microsoft.com/cli/azure/deployment/group#az-deployment-group-validate) with `--validation-level Provider`, `--resource-group <existing-group>`, and `--template-file <template.json>`.
+
+**Decision.** Report the subscription’s [regional usage](https://learn.microsoft.com/en-us/rest/api/appservice/get-usages-in-location/list?view=rest-appservice-2026-03-15) for one exact SKU. A zero limit can correspond to a real quota error. Neither a zero limit nor a positive balance reliably predicts deployment acceptance. The CLI only reads the usage list and location and policy metadata. Keep offering, Linux support and capacity outside the verdict.
 
 ## Revisit AKS node-size checks
 
@@ -110,7 +119,7 @@ These targets give each roadmap area a place in the release sequence. Review the
 
 | Target | Purpose | Planned first deliverable | Decision before implementation |
 | --- | --- | --- | --- |
-| `v0.7.0` | App Service | A single-region quota check for an exact plan SKU. | The [feasibility probes](#app-service-feasibility) support a quota claim but not an offering claim. Confirm that a zero limit matches a quota error. Claim Linux availability only if the provider exposes SKU-level Linux evidence. |
+| `v0.7.0` | App Service | A single-region quota check for an exact plan SKU. | The [validation results](#app-service-feasibility) support reporting instance headroom. Offering and deployment acceptance remain unverified. |
 | `v0.8.0` | AKS | A single-region node-pool VM size check for a defined pool configuration. | Identify a supported read-only source for AKS-specific restrictions and document how it relates to Compute quota. |
 | `v0.9.0` | Shell and CI workflows | Package a small helper for a concrete workflow built around `pick -o value` or `verify -o json`. | Identify a recurring use case and define the helper’s output and failure behavior. Runnable examples may be sufficient. |
 | `v0.10.0` onward | Further Azure development | Assign additional minor versions to validated service checks and workflow improvements as they take shape. | Give each release a concrete user outcome and evidence that the planned behavior can be verified. |

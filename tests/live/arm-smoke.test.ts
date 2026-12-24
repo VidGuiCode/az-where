@@ -45,6 +45,35 @@ function runJson(args: string[]) {
 }
 
 describe.runIf(LIVE)("live ARM resource availability", () => {
+  it("reports regional App Service instance quota without claiming deployment support", () => {
+    const res = runJson([
+      "check", "app-service", "--sku", "B1", "--region", "francecentral",
+      "--no-policy", "-o", "compact",
+    ]);
+    expect(res.stdout.trim().split("\n")).toHaveLength(1);
+    const payload = JSON.parse(res.stdout);
+    expect(payload).toMatchObject({
+      schemaVersion: 1,
+      kind: "check",
+      resourceKind: "app-service",
+      sku: "B1",
+      region: "francecentral",
+      confidence: "quota",
+      policy: { checked: false },
+      explanation: { code: payload.verdict, reason: expect.any(String), hint: null },
+    });
+    const { used, limit, free } = payload.evidence;
+    if (payload.verdict === "APP_SERVICE_QUOTA_UNKNOWN") {
+      expect(payload.evidence).toEqual({ used: null, limit: null, free: null });
+    } else {
+      expect(Number.isSafeInteger(used)).toBe(true);
+      expect(Number.isSafeInteger(limit)).toBe(true);
+      expect(free).toBe(Math.max(0, limit - used));
+      expect(payload.verdict).toBe(free > 0 ? "APP_SERVICE_QUOTA_AVAILABLE" : "APP_SERVICE_QUOTA_FULL");
+    }
+    expect(res.status).toBe(payload.verdict === "APP_SERVICE_QUOTA_AVAILABLE" ? 0 : 1);
+  }, 35_000);
+
   it("checks a Storage account SKU and writes a versioned availability result", () => {
     const res = runJson([
       "check", "storage", "--kind", "StorageV2", "--sku", "Standard_ZRS",

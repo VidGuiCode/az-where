@@ -31,6 +31,24 @@ function runFail(args: string[]) {
 }
 
 describe("CLI smoke tests", () => {
+  it("exposes the App Service quota check and its named inputs", () => {
+    const help = run(["check", "app-service", "--help"]);
+    expect(help).toContain("instance quota");
+    for (const flag of ["--sku <sku>", "--region <name>", "--no-policy", "--refresh"]) {
+      expect(help).toContain(flag);
+    }
+  });
+
+  it.each([["Basic", "francecentral"], ["*", "francecentral"], ["B1", " "]])(
+    "rejects invalid App Service input %s / %s before querying Azure",
+    (sku, region) => {
+      const result = runFail(["check", "app-service", "--sku", sku, "--region", region, "-o", "json"]);
+      expect(result.status).toBe(3);
+      expect(result.stdout).toBe("");
+      expect(JSON.parse(result.stderr)).toMatchObject({ code: "ValidationError" });
+    },
+  );
+
   it("exposes PostgreSQL check with tier, SKU, and region options", () => {
     const help = run(["check", "postgres", "--help"]);
     expect(help).toContain("--tier <tier>");

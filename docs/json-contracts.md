@@ -25,6 +25,9 @@ Parse these exact verdict strings.
 | `BLOCKED_FOR_SUB` | VM | Azure restricts the size for this subscription in this region |
 | `POLICY_DENIED` | All checked kinds | An Azure Policy allowed-location assignment excludes the region |
 | `QUOTA_UNKNOWN` | VM | Quota state could not be read (missing usage row or ARM failure) |
+| `APP_SERVICE_QUOTA_AVAILABLE` | app-service | At least one reported instance remains |
+| `APP_SERVICE_QUOTA_FULL` | app-service | Reported usage meets or exceeds the limit, including a zero limit |
+| `APP_SERVICE_QUOTA_UNKNOWN` | app-service | No unambiguous exact SKU instance counts |
 | `RESOURCE_SUPPORTED` | resource | The ARM provider catalog advertises the region for the type |
 | `RESOURCE_NOT_SUPPORTED` | resource | The provider catalog does not advertise the region for the type |
 
@@ -35,6 +38,7 @@ Parse these exact verdict strings.
 | Confidence | Meaning |
 |---|---|
 | `deployability` | VM checks combine SKU, subscription, policy, and live VM-family quota evidence. See `policy.checked` and `policy.error` for policy coverage. |
+| `quota` | App Service checks report regional instance headroom. Offering, OS support, capacity and deployment acceptance remain unverified. |
 | `availability` | Generic resource checks describe advertised locations. Service-specific checks describe SKU listings and restrictions from Azure capability catalogs. Quota and live capacity are outside these checks. |
 
 ## Common Envelope Fields
@@ -43,7 +47,7 @@ Parse these exact verdict strings.
 |---|---|---|---|
 | `schemaVersion` | `1` | all | |
 | `kind` | string | all | The verb: `availability`, `check`, `pick`, `suggest`, `compare`, `verify` |
-| `resourceKind` | string | all | `vm`, `resource`, `storage`, or `postgres` |
+| `resourceKind` | string | all | `vm`, `resource`, `storage`, `postgres`, or `app-service` |
 | `cache` | object | all | `{ used, refreshed, ttlSeconds }` |
 | `policy` | object | all | `{ checked, restricted, allowedLocations, assignments: [{name, displayName}], error }`; `allowedLocations`/`assignments` are `null`/`[]` when unrestricted |
 | `explanation` | object | check payloads | `{ code, reason, hint }` **(since 0.4.6)**; `hint` may be `null` |
@@ -159,6 +163,21 @@ Same envelope with `resourceKind: "resource"`, `resolved`, `confidence: "availab
 `evidence.listed` is `true` if the requested tier contains the SKU, `false` for an unlisted verdict, and `null` when presence or absence is unavailable. `evidence.offerRestricted` is `true` when Azure enables the offer restriction, `false` when the reported offer flags are disabled, or `null` when the offer status cannot be resolved. `evidence.restrictionScope` is `"offer"`, `"region"`, `"tier"`, `"sku"`, or `null`. `evidence.vCores` is the reported positive integer for the matched SKU when unambiguous, or `null`. `explanation` carries `{ code, reason, hint }`.
 
 `-o value` prints the verdict. Exit `0` means advertised. Other completed verdicts write a result and exit `1`. Failed requests and malformed list pages use the [error envelope](#error-envelope) on stderr. If policy is skipped or its lookup fails, the catalog is still checked and `policy.checked` is `false`. The capabilities lookup is live, and `--refresh` refreshes the ARM region list.
+
+### App Service quota check
+
+`azw check app-service --sku <sku> --region <name> -o json` returns `schemaVersion: 1`, `kind: "check"`, `resourceKind: "app-service"`, the trimmed input `sku`, canonical ARM `region`, `verdict`, `confidence: "quota"`, `cache`, `policy`, `evidence`, and `explanation`. The explanation includes the verdict as `code`, a `reason`, and `hint: null`.
+
+The check matches `name.value` case-insensitively across all usage pages. A wildcard or a zonal variant such as `P1v3_AZ` cannot stand in for `P1v3`. One matching row must report `unit: "Instances"` with nonnegative safe integers for `currentValue` and `limit`.
+
+| Verdict | Evidence and exit |
+| --- | --- |
+| `APP_SERVICE_QUOTA_AVAILABLE` | `used` is the current value, `limit` is the reported limit, and `free` is their positive difference (`limit - used`). Exit `0`. |
+| `APP_SERVICE_QUOTA_FULL` | `used >= limit`, including zero of zero. `free` is zero. Exit `1`. |
+| `APP_SERVICE_QUOTA_UNKNOWN` | The match is missing, duplicated, or unusable. All three evidence fields are null. Exit `1`. |
+| `POLICY_DENIED` | Allowed-location policy excludes the region. The lookup is skipped and all three evidence fields are null. Exit `1`. |
+
+When policy is skipped or unreadable, `policy.checked` is false and the quota lookup proceeds. Failed usage requests and invalid list pages produce errors on stderr. Only location metadata can come from cache.
 
 ### Storage check
 

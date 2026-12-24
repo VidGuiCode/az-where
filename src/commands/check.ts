@@ -1,4 +1,5 @@
 import { Command } from "commander";
+import { checkAppServiceQuota, validateAppServiceSku } from "../core/appService.js";
 import { armCacheSummary } from "../core/cache.js";
 import { exitWithError, ValidationError } from "../core/errors.js";
 import { explainResourceVerdict, explainVmVerdict } from "../core/explain.js";
@@ -69,10 +70,20 @@ export function createCheckCommand(): Command {
     .action(runPostgresCheckAction);
   addOutputOption(addJsonCompatibilityOptions(postgres, "Machine-readable JSON output"));
 
+  const appService = new Command("app-service")
+    .description("Check reported instance quota for one App Service plan SKU in one region.")
+    .requiredOption("--sku <sku>", "Exact App Service plan SKU (e.g. B1 or P1v3)")
+    .requiredOption("--region <name>", "Azure region name")
+    .option("--no-policy", "Skip Azure Policy allowed-location checks")
+    .option("--refresh", "Bypass cached ARM location data")
+    .action(runAppServiceCheckAction);
+  addOutputOption(addJsonCompatibilityOptions(appService, "Machine-readable JSON output"));
+
   cmd.addCommand(vm);
   cmd.addCommand(resource);
   cmd.addCommand(storage);
   cmd.addCommand(postgres);
+  cmd.addCommand(appService);
   return cmd;
 }
 
@@ -219,17 +230,7 @@ async function runStorageCheckAction(opts: {
     jsonErrors = isJsonOutput(mode);
     const target = validateStorageTarget(opts.kind, opts.sku);
     const { accountKind, sku } = target;
-    if (!opts.region.trim()) throw new ValidationError("Provide an Azure region name.");
-    const [location] = matchRegion(
-      await listLocations({
-        progressLabel: `Checking ${sku} in ${opts.region}`,
-        refresh: Boolean(opts.refresh),
-      }),
-      opts.region,
-    );
-    if (!location) throw new ValidationError(`Unknown region '${opts.region}'.`);
-
-    const policy = await loadPolicyCheck({ enabled: opts.policy !== false, required: false });
+    const { location, policy } = await resolveServiceRegion(sku, opts);
     const [{ verdict, listed, restrictionReasons, reason }] = await scanStorageAvailability(
       target,
       [location],
@@ -276,6 +277,24 @@ function matchRegion(locations: Awaited<ReturnType<typeof listLocations>>, regio
   return locations.filter((l) => l.name.toLowerCase() === normalized);
 }
 
+async function resolveServiceRegion(
+  sku: string,
+  opts: { region: string; policy?: boolean; refresh?: boolean },
+) {
+  if (!opts.region.trim()) throw new ValidationError("Provide an Azure region name.");
+  const [location] = matchRegion(
+    await listLocations({
+      progressLabel: `Checking ${sku} in ${opts.region}`,
+      refresh: Boolean(opts.refresh),
+    }),
+    opts.region,
+  );
+  if (!location) throw new ValidationError(`Unknown region '${opts.region}'.`);
+
+  const policy = await loadPolicyCheck({ enabled: opts.policy !== false, required: false });
+  return { location, policy };
+}
+
 async function runPostgresCheckAction(opts: {
   tier: string;
   sku: string;
@@ -291,17 +310,7 @@ async function runPostgresCheckAction(opts: {
     const mode = resolveOutputMode(opts, { allowValue: true, command: "check postgres" });
     jsonErrors = isJsonOutput(mode);
     const target = validatePostgresTarget(opts.tier, opts.sku);
-    if (!opts.region.trim()) throw new ValidationError("Provide an Azure region name.");
-    const [location] = matchRegion(
-      await listLocations({
-        progressLabel: `Checking ${target.sku} in ${opts.region}`,
-        refresh: Boolean(opts.refresh),
-      }),
-      opts.region,
-    );
-    if (!location) throw new ValidationError(`Unknown region '${opts.region}'.`);
-
-    const policy = await loadPolicyCheck({ enabled: opts.policy !== false, required: false });
+    const { location, policy } = await resolveServiceRegion(target.sku, opts);
     const { verdict, evidence, reason } = await checkPostgresSku(
       target,
       location.name,
@@ -337,6 +346,70 @@ async function runPostgresCheckAction(opts: {
       }
     }
     if (verdict !== "POSTGRES_SKU_ADVERTISED") process.exitCode = 1;
+  } catch (err) {
+    exitWithError(err, jsonErrors);
+  }
+}
+
+async function runAppServiceCheckAction(opts: {
+  sku: string;
+  region: string;
+  policy?: boolean;
+  refresh?: boolean;
+  json?: boolean;
+  compact?: boolean;
+  output?: string;
+}): Promise<void> {
+  let jsonErrors = Boolean(opts.json);
+  try {
+    const mode = resolveOutputMode(opts, { allowValue: true, command: "check app-service" });
+    jsonErrors = isJsonOutput(mode);
+    const sku = validateAppServiceSku(opts.sku);
+    const { location, policy } = await resolveServiceRegion(sku, opts);
+    const { verdict, evidence, reason } = await checkAppServiceQuota(
+      sku,
+      location.name,
+      policy.check,
+    );
+    if (mode === "value") {
+      console.log(verdict);
+    } else if (isJsonOutput(mode)) {
+      printJson({
+        schemaVersion: 1,
+        kind: "check",
+        resourceKind: "app-service",
+        sku,
+        region: location.name,
+        verdict,
+        confidence: "quota",
+        cache: armCacheSummary(),
+        policy: policy.summary,
+        evidence,
+        explanation: { code: verdict, reason, hint: null },
+      });
+    } else {
+      printTable(
+        [
+          [
+            location.name,
+            sku,
+            String(evidence.used ?? "-"),
+            String(evidence.limit ?? "-"),
+            String(evidence.free ?? "-"),
+            verdict,
+          ],
+        ],
+        ["REGION", "SKU", "USED", "LIMIT", "FREE", "VERDICT"],
+      );
+      console.log(`Reason: ${reason}`);
+      console.log("Quota only. SKU offering, OS support and live capacity were not checked.");
+      if (!policy.summary.checked) {
+        console.log(
+          `Policy: unchecked${policy.summary.error ? ` (${policy.summary.error})` : ""}.`,
+        );
+      }
+    }
+    if (verdict !== "APP_SERVICE_QUOTA_AVAILABLE") process.exitCode = 1;
   } catch (err) {
     exitWithError(err, jsonErrors);
   }
